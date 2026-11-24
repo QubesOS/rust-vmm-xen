@@ -12,7 +12,7 @@ use std::{
     convert::TryInto,
     fs::{File, OpenOptions},
     io::{Error, Read, Write},
-    os::unix::io::AsRawFd,
+    os::{fd::RawFd, unix::io::AsRawFd},
 };
 
 use crate::{private::*, xec::types::*};
@@ -102,5 +102,24 @@ impl XenEventChannelHandle {
 
     pub fn unmask(&mut self, port: u32) -> Result<(), std::io::Error> {
         self.fd.write_all(&port.to_ne_bytes())
+    }
+
+    pub fn assign_eventfd(&mut self, port: u32, event_fd: RawFd) -> Result<(), std::io::Error> {
+        let mut eventfd = XenIoctlEvtchnEventfd {
+            port,
+            event_fd,
+            flags: 0,
+        };
+        match unsafe {
+            libc::ioctl(
+                self.fd.as_raw_fd(),
+                #[allow(clippy::useless_conversion)]
+                IOCTL_EVTCHN_EVENTFD().try_into().unwrap(),
+                std::ptr::addr_of_mut!(eventfd),
+            )
+        } {
+            0 => Ok(()),
+            _ => Err(Error::last_os_error()),
+        }
     }
 }

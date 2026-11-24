@@ -75,3 +75,22 @@ ioctl_ioc_nr!(
 pub struct XenIoctlEvtchnNotify {
     pub port: u32,
 }
+
+/*
+ * #define IOCTL_EVTCHN_EVENTFD \
+ * 	_IOW('E', 8, struct ioctl_evtchn_eventfd)
+ */
+ioctl_iow_nr!(
+    IOCTL_EVTCHN_EVENTFD,
+    XEN_EVTCHN_TYPE,
+    8_u32,
+    XenIoctlEvtchnEventfd
+);
+
+#[repr(C)]
+#[derive(Debug, Default, Copy, Clone)]
+pub struct XenIoctlEvtchnEventfd {
+    pub port: u32,
+    pub event_fd: i32,
+    pub flags: u32,
+}
